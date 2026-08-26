@@ -1,0 +1,21 @@
+{
+  "//": [
+    "Só para o dependency-cruiser, que roda da raiz e resolve os caminhos a",
+    "partir dela — o `include` de apps/web/tsconfig.json é relativo à pasta do",
+    "app e não encontra nada quando lido daqui.",
+    "",
+    "Existe por um motivo só: ensinar o alias `@/*` ao analisador. Sem ele,",
+    "nenhum import interno do app web resolve, todo módulo folha vira órfão, e",
+    "a regra `sem-orfaos` fica cega para a metade do código onde código morto",
+    "de fato se acumula.",
+    "",
+    "Não participa de build nem de typecheck. Se o alias mudar em",
+    "apps/web/tsconfig.json, precisa mudar aqui junto."
+  ],
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["apps/web/src/*"]
+    }
+  }
+}

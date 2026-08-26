@@ -1,0 +1,245 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==========================================================================
+   Tokens
+   --------------------------------------------------------------------------
+   Duas famílias convivem de propósito:
+
+   1. Semânticas do shadcn (`--background`, `--card`, `--primary`, …) para os
+      primitivos funcionarem sem alteração.
+   2. Nossas (`--surface-*`, `--accent`, `--positive`, …) para a linguagem do
+      produto, que é mais específica do que "primary/secondary".
+
+   Nenhum componente escreve cor literal. Trocar a marca é editar este arquivo.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Superfícies */
+  --surface-0: oklch(0.98 0.003 60);
+  --surface-1: oklch(1 0 0);
+  --surface-2: oklch(0.96 0.004 60);
+  --border-subtle: oklch(0.9 0.005 60);
+
+  /* Marca */
+  --accent-brand: oklch(0.63 0.21 38);
+  --accent-strong: oklch(0.68 0.2 42);
+  --accent-muted: oklch(0.93 0.05 45);
+  --on-accent: oklch(1 0 0);
+
+  /* Conteúdo */
+  --content-primary: oklch(0.18 0.01 60);
+  --content-secondary: oklch(0.5 0.01 60);
+  --content-tertiary: oklch(0.65 0.01 60);
+
+  /* Semântica de estado */
+  --positive: oklch(0.6 0.16 150);
+  --negative: oklch(0.58 0.21 27);
+  --warning: oklch(0.75 0.15 80);
+  --info: oklch(0.6 0.14 240);
+
+  /* Série de gráficos: distinguível também em monocromático */
+  --chart-1: oklch(0.63 0.21 38);
+  --chart-2: oklch(0.72 0.16 65);
+  --chart-3: oklch(0.6 0.14 240);
+  --chart-4: oklch(0.6 0.16 150);
+  --chart-5: oklch(0.55 0.02 60);
+
+  --radius: 0.75rem;
+
+  /* Mapeamento para os primitivos do shadcn */
+  --background: var(--surface-0);
+  --foreground: var(--content-primary);
+  --card: var(--surface-1);
+  --card-foreground: var(--content-primary);
+  --popover: var(--surface-1);
+  --popover-foreground: var(--content-primary);
+  --primary: var(--accent-brand);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--content-primary);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--content-secondary);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--content-primary);
+  --destructive: var(--negative);
+  --border: var(--border-subtle);
+  --input: var(--border-subtle);
+  --ring: var(--accent-brand);
+  --sidebar: var(--surface-1);
+  --sidebar-foreground: var(--content-primary);
+  --sidebar-primary: var(--accent-brand);
+  --sidebar-primary-foreground: var(--on-accent);
+  --sidebar-accent: var(--surface-2);
+  --sidebar-accent-foreground: var(--content-primary);
+  --sidebar-border: var(--border-subtle);
+  --sidebar-ring: var(--accent-brand);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Preto quase absoluto: numa TV OLED de 65" o preto puro é o que dá o
+     contraste que faz o laranja saltar do outro lado da sala. */
+  --surface-0: oklch(0.14 0.003 60);
+  --surface-1: oklch(0.19 0.004 60);
+  --surface-2: oklch(0.24 0.005 60);
+  --border-subtle: oklch(0.3 0.006 60);
+
+  --accent-brand: oklch(0.7 0.2 42);
+  --accent-strong: oklch(0.77 0.18 48);
+  --accent-muted: oklch(0.35 0.1 40);
+  --on-accent: oklch(0.14 0.01 60);
+
+  --content-primary: oklch(0.97 0.002 60);
+  --content-secondary: oklch(0.72 0.008 60);
+  --content-tertiary: oklch(0.55 0.008 60);
+
+  --positive: oklch(0.75 0.19 150);
+  --negative: oklch(0.68 0.21 25);
+  --warning: oklch(0.82 0.16 85);
+  --info: oklch(0.7 0.14 240);
+
+  --chart-1: oklch(0.7 0.2 42);
+  --chart-2: oklch(0.8 0.15 70);
+  --chart-3: oklch(0.7 0.14 240);
+  --chart-4: oklch(0.75 0.19 150);
+  --chart-5: oklch(0.6 0.02 60);
+}
+
+@theme inline {
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-border-subtle: var(--border-subtle);
+
+  --color-brand: var(--accent-brand);
+  --color-brand-strong: var(--accent-strong);
+  --color-brand-muted: var(--accent-muted);
+  --color-on-brand: var(--on-accent);
+
+  --color-content-primary: var(--content-primary);
+  --color-content-secondary: var(--content-secondary);
+  --color-content-tertiary: var(--content-tertiary);
+
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+
+  /* Fonte de sistema: build sem rede, e nenhum salto de layout no primeiro
+     paint — numa TV que reinicia sozinha isso é visível. */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* ---- Escala de densidade ------------------------------------------------
+     A mesma métrica é lida a 60 cm no desktop e a 5 m na TV. Em vez de dois
+     componentes, dois conjuntos de tamanhos; o componente escolhe pela variante.
+     -------------------------------------------------------------------- */
+  --text-metric-sm: 1.5rem;
+  --text-metric-md: 2.25rem;
+  --text-metric-lg: 3rem;
+  --text-metric-tv-sm: 3rem;
+  --text-metric-tv-md: 4.5rem;
+  --text-metric-tv-lg: 6rem;
+}
+
+/* ---- Escala fluida do Monitor Geral ---------------------------------------
+   Um painel de parede não tem um tamanho de tela: pode ser um notebook de 13",
+   um monitor de 27" ou uma TV de 50". Tamanho fixo resolve um deles e erra os
+   outros dois — abaixo do alvo a página rola, acima sobra vazio.
+
+   Por isso os tamanhos aqui crescem com a **largura** da janela, presos entre
+   um piso e um teto: o piso mantém legibilidade num notebook, o teto impede
+   que uma TV de 4K vire um cartaz de três números. Os valores em `vw` foram
+   calibrados para que 1920px caia perto do meio da faixa, que é onde o layout
+   foi desenhado.
+
+   Vive aqui, e não espalhado em `clamp()` por componente, para que ajustar a
+   densidade do painel inteiro seja mexer num bloco só.
+   -------------------------------------------------------------------- */
+.monitor-fluido {
+  --m-rotulo: clamp(0.55rem, 0.55vw, 0.95rem);
+  --m-apoio: clamp(0.65rem, 0.62vw, 1.05rem);
+  --m-texto: clamp(0.75rem, 0.72vw, 1.25rem);
+  --m-numero: clamp(0.95rem, 1.05vw, 1.9rem);
+  --m-destaque: clamp(1.25rem, 1.55vw, 2.9rem);
+  --m-titulo: clamp(1.1rem, 1.25vw, 2.3rem);
+
+  /* Espaçamento e raio acompanham, senão o respiro encolhe em relação ao texto
+     e o painel fica apertado justamente na tela grande. */
+  --m-gap: clamp(0.5rem, 0.6vw, 1.25rem);
+  --m-padding: clamp(0.75rem, 0.9vw, 1.75rem);
+  --m-icone: clamp(1.75rem, 2.2vw, 3.5rem);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* Números de métrica alinham em colunas: sem isso, o valor "tremeria" a cada
+     atualização ao vivo porque cada dígito tem largura diferente. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

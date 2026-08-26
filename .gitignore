@@ -1,0 +1,57 @@
+# dependências
+node_modules/
+.pnpm-store/
+
+# build
+dist/
+.next/
+.next-dev/
+out/
+*.tsbuildinfo
+.turbo/
+
+# ambiente
+.env
+.env.*
+!.env.example
+
+# ferramentas
+coverage/
+.mail/
+e2e/.auth/
+test-results/
+playwright-report/
+.arch.dot
+.DS_Store
+*.log
+
+# cliente Prisma gerado
+packages/infrastructure/src/database/generated/
+
+# Um `ENV/` no gitignore global do sistema (comum para ignorar virtualenv do
+# Python) casa com `env/` aqui dentro por causa da distinção maiúscula/minúscula
+# do macOS — e ignorava silenciosamente todo o schema de variáveis de ambiente
+# compartilhado entre API e Web. Sem isto, `git status` nunca acusava a pasta.
+!packages/contracts/src/env/
+!packages/contracts/src/env/**
+
+# Mesma armadilha, segunda vez: o gitignore global de Python também traz `lib/`,
+# que casava com `apps/web/src/lib/` — `cn()`, o cliente HTTP, o cliente Prisma
+# do web, a validação de ambiente e toda a pasta `auth/`. Dezesseis arquivos de
+# fonte nunca entraram no repositório, e um clone limpo não compilava.
+#
+# A negação é em duas linhas por pasta porque o git não reinclui um arquivo cujo
+# diretório-pai está excluído: primeiro o diretório, depois o conteúdo.
+#
+# O curinga cobre qualquer app ou pacote de propósito — a regra global vale para
+# a árvore inteira, e o próximo `src/lib/` cairia no mesmo buraco em silêncio.
+!apps/*/src/lib/
+!apps/*/src/lib/**
+!packages/*/src/lib/
+!packages/*/src/lib/**
+
+# Estado local do atalho de duplo clique (start.command): marca do último build
+# e sinalizador de encerramento. São por máquina, nunca versionados.
+.painel-build
+.painel-parando
+logs/

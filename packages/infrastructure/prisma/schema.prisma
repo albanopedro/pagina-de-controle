@@ -1,0 +1,432 @@
+// Sales Live Dashboard — modelo de dados
+//
+// Convenções:
+//  - Toda tabela de negócio carrega `companyId` e tem índice começando por ele.
+//    O isolamento é garantido pela extensão de tenant (src/database/tenant),
+//    não pela lembrança de quem escreve a query.
+//  - Valores monetários são Decimal(14,2) no banco e centavos inteiros no domínio.
+//    O mapper faz a conversão; float nunca toca dinheiro.
+//  - `externalId` é sempre o identificador do marketplace, único por conexão.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/database/generated"
+  runtime      = "nodejs"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Empresa
+// ---------------------------------------------------------------------------
+
+/// A empresa da instalação. O produto roda para um operador só, então existe
+/// uma única linha aqui — mas `companyId` continua sendo a chave que particiona
+/// pedidos, métricas, metas, salas de socket e as políticas de RLS.
+model Company {
+  id       String @id @default(cuid())
+  name     String
+  slug     String @unique
+  timezone String @default("America/Sao_Paulo")
+  currency String @default("BRL")
+
+  /// Preferências da empresa: som de venda, tema, rotação da TV.
+  settings Json @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  connections   MarketplaceConnection[]
+  credentials   MarketplaceCredential[]
+  orders        Order[]
+  products      Product[]
+  customers     Customer[]
+  goals         Goal[]
+  metrics       MetricSnapshot[]
+  auditLogs     AuditLog[]
+  webhookEvents WebhookEvent[]
+
+  @@map("companies")
+}
+
+// ---------------------------------------------------------------------------
+// Marketplaces e conexões
+// ---------------------------------------------------------------------------
+
+enum MarketplaceId {
+  MERCADO_LIVRE
+  SHOPEE
+  AMAZON
+  MAGALU
+  /// Gerador de vendas sintéticas: permite desenvolver e demonstrar a stack
+  /// inteira sem depender de credencial de marketplace.
+  FAKE
+}
+
+/// Catálogo estático, populado por seed. Não é editável pelo cliente.
+model Marketplace {
+  id           MarketplaceId @id
+  name         String
+  /// { webhooks, polling, sqs, catalog, stock } — o motor de sincronização
+  /// escolhe a estratégia a partir daqui. Ver ADR-006.
+  capabilities Json
+  docsUrl      String?
+
+  connections MarketplaceConnection[]
+
+  @@map("marketplaces")
+}
+
+enum ConnectionStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  ERROR
+}
+
+model MarketplaceConnection {
+  id            String        @id @default(cuid())
+  companyId     String
+  marketplaceId MarketplaceId
+
+  /// Identificador do vendedor no marketplace (seller_id, shop_id, ...).
+  externalAccountId String
+  nickname          String?
+
+  // Cofre de tokens: AES-256-GCM. Nada aqui é legível sem a ENCRYPTION_KEY,
+  // e nenhuma senha de marketplace é armazenada em lugar nenhum.
+  accessTokenCiphertext  String
+  accessTokenIv          String
+  accessTokenAuthTag     String
+  refreshTokenCiphertext String?
+  refreshTokenIv         String?
+  refreshTokenAuthTag    String?
+  /// Versão da chave usada, para rotacionar sem downtime.
+  keyVersion             Int     @default(1)
+
+  scopes    String[]  @default([])
+  expiresAt DateTime?
+
+  status       ConnectionStatus @default(ACTIVE)
+  statusReason String?
+
+  lastSyncAt DateTime?
+  /// Cursor de sincronização incremental (data ou token, conforme o provider).
+  syncCursor String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  marketplace Marketplace @relation(fields: [marketplaceId], references: [id])
+
+  orders        Order[]
+  products      Product[]
+  webhookEvents WebhookEvent[]
+
+  @@unique([companyId, marketplaceId, externalAccountId])
+  @@index([companyId, status])
+  @@index([status, expiresAt])
+  @@map("marketplace_connections")
+}
+
+/// Aplicação da empresa no marketplace (client id + secret do OAuth).
+///
+/// Separada de `MarketplaceConnection` porque são coisas diferentes: aqui está a
+/// *aplicação* registrada no marketplace; lá, a *conta de vendedor* que a
+/// autorizou. Uma aplicação pode ter várias contas conectadas.
+///
+/// Quando a empresa não cadastra a própria, o sistema usa a aplicação da
+/// plataforma, vinda das variáveis de ambiente.
+model MarketplaceCredential {
+  id            String        @id @default(cuid())
+  companyId     String
+  marketplaceId MarketplaceId
+
+  clientId String
+
+  // Mesmo cofre AES-256-GCM dos tokens de acesso.
+  clientSecretCiphertext String
+  clientSecretIv         String
+  clientSecretAuthTag    String
+  keyVersion             Int    @default(1)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, marketplaceId])
+  @@map("marketplace_credentials")
+}
+
+// ---------------------------------------------------------------------------
+// Vendas
+// ---------------------------------------------------------------------------
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+model Customer {
+  id         String  @id @default(cuid())
+  companyId  String
+  /// Identificador do comprador no marketplace.
+  externalId String
+  nickname   String?
+  city       String?
+  state      String?
+
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  orders  Order[]
+
+  // Sem CPF, endereço completo, telefone ou e-mail: a dashboard não precisa,
+  // e guardar só aumentaria a superfície de LGPD.
+  @@unique([companyId, externalId])
+  @@map("customers")
+}
+
+model Product {
+  id            String        @id @default(cuid())
+  companyId     String
+  connectionId  String
+  marketplaceId MarketplaceId
+
+  externalId String
+  sku        String?
+  title      String
+  category   String?
+  imageUrl   String?
+
+  price  Decimal @db.Decimal(14, 2)
+  stock  Int     @default(0)
+  status String?
+
+  syncedAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company    Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  connection MarketplaceConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  items      OrderItem[]
+
+  @@unique([connectionId, externalId])
+  @@index([companyId, stock])
+  @@index([companyId, category])
+  @@map("products")
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  companyId     String
+  connectionId  String
+  marketplaceId MarketplaceId
+  customerId    String?
+
+  externalId String
+  status     OrderStatus @default(PENDING)
+
+  grossAmount    Decimal @db.Decimal(14, 2)
+  feeAmount      Decimal @default(0) @db.Decimal(14, 2)
+  shippingAmount Decimal @default(0) @db.Decimal(14, 2)
+  netAmount      Decimal @db.Decimal(14, 2)
+  currency       String  @default("BRL")
+
+  placedAt DateTime
+  paidAt   DateTime?
+
+  /// Payload original do marketplace, para reprocessar sem nova chamada de API.
+  raw Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company    Company               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  connection MarketplaceConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  customer   Customer?             @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items      OrderItem[]
+
+  // Chave de idempotência natural: reprocessar o mesmo webhook não duplica venda.
+  @@unique([connectionId, externalId])
+  @@index([companyId, placedAt])
+  @@index([companyId, status, placedAt])
+  @@index([companyId, marketplaceId, placedAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  companyId String
+  orderId   String
+  productId String?
+
+  /// Título e preço são cópia histórica: o produto pode mudar depois da venda.
+  sku        String?
+  title      String
+  category   String?
+  quantity   Int
+  unitPrice  Decimal @db.Decimal(14, 2)
+  totalPrice Decimal @db.Decimal(14, 2)
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([companyId, productId])
+  @@index([companyId, category])
+  @@map("order_items")
+}
+
+// ---------------------------------------------------------------------------
+// Metas e métricas
+// ---------------------------------------------------------------------------
+
+enum GoalType {
+  DAILY
+  WEEKLY
+  MONTHLY
+  /// Janela de 90 dias. `period` guarda o primeiro dia dela.
+  QUARTERLY
+}
+
+enum GoalScope {
+  COMPANY
+  MARKETPLACE
+}
+
+model Goal {
+  id            String         @id @default(cuid())
+  companyId     String
+  type          GoalType
+  scope         GoalScope      @default(COMPANY)
+  /// Preenchido apenas quando scope = MARKETPLACE.
+  marketplaceId MarketplaceId?
+
+  targetAmount Decimal  @db.Decimal(14, 2)
+  /// Primeiro dia do período (dia para DAILY, mês para MONTHLY).
+  period       DateTime @db.Date
+  active       Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  // Unicidade só para metas por canal. Meta da empresa tem `marketplaceId`
+  // nulo, e em Postgres NULL nunca é igual a NULL — a restrição composta não
+  // impediria duas metas iguais. Esse caso é coberto por um índice único
+  // parcial, criado por migration (`goals_company_scope_unique`).
+  @@unique([companyId, type, marketplaceId, period], name: "goal_marketplace_unique")
+  @@index([companyId, type, active])
+  @@map("goals")
+}
+
+/// Agregado materializado por job noturno. Todo comparativo (ontem, semana
+/// passada, mês anterior) lê daqui — nunca varre a tabela de pedidos.
+model MetricSnapshot {
+  id            String         @id @default(cuid())
+  companyId     String
+  /// Nulo = consolidado de todos os marketplaces.
+  marketplaceId MarketplaceId?
+
+  date DateTime @db.Date
+
+  revenue      Decimal @db.Decimal(14, 2)
+  orders       Int
+  units        Int
+  avgTicket    Decimal @db.Decimal(14, 2)
+  uniqueBuyers Int     @default(0)
+
+  /// 24 posições, faturamento por hora — alimenta o gráfico do dia.
+  hourlyRevenue Json
+
+  /// Ranking do dia, já ordenado. Evita varrer pedidos para montar o histórico.
+  topProducts   Json @default("[]")
+  topCategories Json @default("[]")
+
+  /// Milissegundos médios entre vendas. Nulo quando houve menos de duas.
+  avgTimeBetweenSalesMs Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, marketplaceId, date])
+  @@index([companyId, date])
+  @@map("metric_snapshots")
+}
+
+// ---------------------------------------------------------------------------
+// Ingestão e auditoria
+// ---------------------------------------------------------------------------
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+model WebhookEvent {
+  id            String        @id @default(cuid())
+  companyId     String?
+  connectionId  String?
+  marketplaceId MarketplaceId
+
+  /// Identificador do evento no marketplace, quando existe. Base da idempotência.
+  externalEventId String?
+  topic           String
+  /// Corpo original da notificação. Anulável porque o expurgo de 90 dias o
+  /// descarta e mantém a linha: o que chegou, quando e com qual desfecho é
+  /// auditoria; o corpo é só o que pesa.
+  payload         Json?
+  signatureValid  Boolean @default(false)
+
+  status   WebhookStatus @default(RECEIVED)
+  attempts Int           @default(0)
+  error    String?
+
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+
+  company    Company?               @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  connection MarketplaceConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
+
+  @@unique([marketplaceId, externalEventId])
+  @@index([status, receivedAt])
+  @@index([companyId, receivedAt])
+  @@map("webhook_events")
+}
+
+/// Append-only. Toda alteração de configuração deixa rastro — sem autor, porque
+/// não há usuários: o que interessa é o que mudou e quando.
+model AuditLog {
+  id        String @id @default(cuid())
+  companyId String
+
+  action   String
+  entity   String
+  entityId String?
+  diff     Json?
+
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, createdAt])
+  @@index([companyId, entity, entityId])
+  @@map("audit_logs")
+}

@@ -1,0 +1,34 @@
+# Fim de linha, normalizado no repositório.
+#
+# O Git for Windows vem com `core.autocrlf=true`, que converte LF para CRLF no
+# checkout. Para script de shell isso é fatal, e o erro não ajuda em nada: o
+# bash lê o `\r` como parte do comando e reclama de `$'\r': command not found`
+# apontando uma linha que está visivelmente correta.
+#
+# Sem este arquivo o projeto funciona até o primeiro clone no Windows e quebra
+# lá — inclusive num clone feito pela mesma pessoa, na mesma máquina, porque o
+# que quebra é a conversão no checkout e não o conteúdo gravado.
+
+# Texto detectado automaticamente, sempre LF na árvore de trabalho.
+* text=auto eol=lf
+
+# Executados por bash: LF obrigatório em qualquer sistema.
+*.sh        text eol=lf
+*.command   text eol=lf
+
+# Executados pelo cmd.exe, que espera CRLF.
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+
+# Binários — nunca converter.
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.ico       binary
+*.webp      binary
+*.woff      binary
+*.woff2     binary
+*.ttf       binary
+*.pdf       binary
+*.mp3       binary

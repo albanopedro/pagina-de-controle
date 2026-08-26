@@ -1,0 +1,36 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Dependências autorizadas a executar scripts de instalação (binários nativos).
+allowBuilds:
+  "@prisma/engines": true
+  "@tailwindcss/oxide": true
+  esbuild: true
+  msgpackr-extract: true
+  prisma: true
+  sharp: true
+  unrs-resolver: true
+
+# Versões corrigidas de advisories no caminho de produção (next>postcss,
+# next>postcss>nanoid, next>sharp). O Next 15 pina postcss 8.4.31 exato, então
+# nem a última 15.x resolve sozinha; forçamos as versões corrigidas. Os
+# advisories restantes (brace-expansion, fast-uri, js-yaml) são exclusivos de
+# ferramentas de dev (eslint/prettier/ajv) e não entram na imagem de produção.
+overrides:
+  postcss: ">=8.5.23"
+  # <4: o postcss depende de nanoid ^3 — forçar a linha v6 (ESM-only) quebraria
+  # a importação em build CJS.
+  nanoid: ">=3.3.17 <4"
+  sharp: ">=0.35.0"
+
+minimumReleaseAgeExclude:
+  - "@prisma/client-runtime-utils@7.9.1"
+  - "@prisma/client@7.9.1"
+  - "@prisma/config@7.9.1"
+  - "@prisma/debug@7.9.1"
+  - "@prisma/dev@0.24.17"
+  - "@prisma/engines@7.9.1"
+  - "@prisma/fetch-engine@7.9.1"
+  - "@prisma/get-platform@7.9.1"
+  - prisma@7.9.1

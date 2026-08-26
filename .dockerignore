@@ -1,0 +1,35 @@
+# Sem isto, o estágio de build (`COPY . .`) levava o .env — com ENCRYPTION_KEY,
+# BETTER_AUTH_SECRET e a senha do Postgres — para dentro de uma camada da imagem.
+
+# dependências
+node_modules/
+.pnpm-store/
+
+# build
+dist/
+.next/
+.next-dev/
+out/
+*.tsbuildinfo
+.turbo/
+
+# ambiente
+.env
+.env.*
+!.env.example
+
+# ferramentas
+coverage/
+.mail/
+e2e/.auth/
+test-results/
+playwright-report/
+.arch.dot
+.DS_Store
+*.log
+
+# cliente Prisma gerado — a build do container roda `prisma generate` de novo
+packages/infrastructure/src/database/generated/
+
+# controle de versão
+.git/

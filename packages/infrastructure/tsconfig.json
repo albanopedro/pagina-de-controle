@@ -1,0 +1,13 @@
+{
+  "extends": "@sld/config/tsconfig/library.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    // Raiz do pacote, não `src`: a checagem também cobre `test/`, que os specs
+    // importam (o helper do Redis de teste) e que o build exclui. Sem isto o
+    // typecheck recusava o import com TS6059 — erro sobre layout de saída num
+    // comando que não emite nada. O `rootDir` que define o formato de `dist`
+    // vive no tsconfig.build.json, e continua sendo `src`.
+    "rootDir": "."
+  },
+  "include": ["src/**/*.ts", "src/**/*.mts", "test/**/*.ts"]
+}

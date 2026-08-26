@@ -1,0 +1,54 @@
+{
+  "name": "sales-live-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "db:setup": "bash scripts/db-setup.sh",
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "clean": "turbo run clean && node -e \"for(const p of ['node_modules'])require('fs').rmSync(p,{recursive:true,force:true})\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "arch:check": "depcruise apps packages eslint.config.mjs --config .dependency-cruiser.cjs",
+    "arch:graph": "depcruise apps packages eslint.config.mjs --config .dependency-cruiser.cjs --output-type dot > .arch.dot",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "prepare": "husky",
+    "db:migrate": "pnpm --filter @sld/infrastructure db:migrate",
+    "db:seed": "pnpm --filter @sld/infrastructure db:seed",
+    "db:reset": "pnpm --filter @sld/infrastructure db:reset",
+    "db:studio": "pnpm --filter @sld/infrastructure db:studio",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.0",
+    "@sld/config": "workspace:*",
+    "@types/node": "^22.19.2",
+    "dependency-cruiser": "^18.1.0",
+    "eslint": "^9.39.5",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.6",
+    "prettier": "^3.9.6",
+    "turbo": "^2.10.7",
+    "typescript": "^5.9.3"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml,css}": [
+      "prettier --write"
+    ]
+  }
+}
